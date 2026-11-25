@@ -36,7 +36,12 @@ builder.Services.AddDbContext<SubTrackerDbContext>(o => o.UseSubTracker(connecti
 // ---------- MVC, JSON, валідація ----------
 builder.Services
     .AddControllers(o => o.Filters.Add<FluentValidationFilter>())
-    .AddJsonOptions(o => ConfigureJson(o.JsonSerializerOptions));
+    .AddJsonOptions(o => ConfigureJson(o.JsonSerializerOptions))
+    // 400 від DataAnnotations — так само application/problem+json, як і від FluentValidation.
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ctx =>
+        new ProblemJsonResult(ctx.HttpContext.RequestServices
+            .GetRequiredService<Microsoft.AspNetCore.Mvc.Infrastructure.ProblemDetailsFactory>()
+            .CreateValidationProblemDetails(ctx.HttpContext, ctx.ModelState)));
 // Ті самі налаштування для генератора OpenAPI (він читає HTTP JsonOptions): enum-и рядками, числа без "string".
 builder.Services.ConfigureHttpJsonOptions(o => ConfigureJson(o.SerializerOptions));
 // Валідатори FluentValidation не мають стану, але TimeProvider — singleton, тож Scoped за замовчуванням безпечний.

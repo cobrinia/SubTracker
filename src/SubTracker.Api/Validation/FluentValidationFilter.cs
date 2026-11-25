@@ -38,10 +38,7 @@ public sealed class FluentValidationFilter(IServiceProvider services, ProblemDet
             var problem = problemDetailsFactory.CreateValidationProblemDetails(
                 context.HttpContext, context.ModelState, StatusCodes.Status400BadRequest,
                 title: "Помилка валідації вхідних даних");
-            context.Result = new BadRequestObjectResult(problem)
-            {
-                ContentTypes = { "application/problem+json" }
-            };
+            context.Result = new ProblemJsonResult(problem);
             return;
         }
 
