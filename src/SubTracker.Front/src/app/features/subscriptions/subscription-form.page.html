@@ -1,0 +1,102 @@
+<nav class="breadcrumbs" aria-label="Навігація">
+  @if (details(); as d) {
+    <a [routerLink]="['/subscriptions', d.subscription.id]">← {{ d.subscription.name }}</a>
+  } @else {
+    <a routerLink="/subscriptions">← Усі підписки</a>
+  }
+</nav>
+
+<h1>{{ isEdit() ? 'Редагування підписки' : 'Нова підписка' }}</h1>
+
+<form class="card form" [formGroup]="subscriptionForm" (ngSubmit)="submit()" novalidate>
+  @if (formError(); as err) {
+    <p class="alert alert-error" role="alert">{{ err }}</p>
+  }
+
+  <div class="field span-2">
+    <label for="name">Назва *</label>
+    <input id="name" formControlName="name" autocomplete="off" [attr.aria-invalid]="!!show('name')" aria-describedby="name-err" />
+    <small id="name-err" class="error">{{ show('name') }}</small>
+  </div>
+
+  <div class="field">
+    <label for="categoryId">Категорія *</label>
+    <select id="categoryId" formControlName="categoryId" [attr.aria-invalid]="!!show('categoryId')">
+      <option [ngValue]="null" disabled>Оберіть категорію</option>
+      @for (c of categories(); track c.id) {
+        <option [ngValue]="c.id">{{ c.name }}</option>
+      }
+    </select>
+    <small class="error">{{ show('categoryId') }}</small>
+  </div>
+
+  <div class="field">
+    <label for="paymentMethodId">Спосіб оплати *</label>
+    <select id="paymentMethodId" formControlName="paymentMethodId" [attr.aria-invalid]="!!show('paymentMethodId')">
+      <option [ngValue]="null" disabled>Оберіть спосіб оплати</option>
+      @for (m of paymentMethods(); track m.id) {
+        <option [ngValue]="m.id">{{ m.title }}{{ m.last4 ? ' •••• ' + m.last4 : '' }}</option>
+      }
+    </select>
+    <small class="error">{{ show('paymentMethodId') }}</small>
+  </div>
+
+  <div class="field">
+    <label for="amount">Сума *</label>
+    <input id="amount" type="number" step="0.01" formControlName="amount" [attr.aria-invalid]="!!show('amount')" />
+    <small class="error">{{ show('amount') }}</small>
+  </div>
+
+  <div class="field">
+    <label for="currency">Валюта *</label>
+    <input id="currency" formControlName="currency" maxlength="3" [attr.aria-invalid]="!!show('currency')" />
+    <small class="error">{{ show('currency') }}</small>
+  </div>
+
+  <div class="field">
+    <label for="period">Періодичність *</label>
+    <select id="period" formControlName="period">
+      <option value="Weekly">щотижня</option>
+      <option value="Monthly">щомісяця</option>
+      <option value="Quarterly">щокварталу</option>
+      <option value="Yearly">щороку</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="nextChargeDate">Наступне списання *</label>
+    <input id="nextChargeDate" type="date" formControlName="nextChargeDate" [attr.aria-invalid]="!!show('nextChargeDate')" />
+    <small class="error">{{ show('nextChargeDate') }}</small>
+  </div>
+
+  <div class="field">
+    <label for="endDate">Дата завершення</label>
+    <input id="endDate" type="date" formControlName="endDate" />
+    <small class="error">
+      @if (subscriptionForm.hasError('endBeforeNext') && subscriptionForm.controls.endDate.dirty) {
+        Не раніше за наступне списання.
+      } @else {
+        {{ show('endDate') }}
+      }
+    </small>
+  </div>
+
+  <div class="field">
+    <label for="trialEndDate">Пробний період до</label>
+    <input id="trialEndDate" type="date" formControlName="trialEndDate" />
+    <small class="error">{{ show('trialEndDate') }}</small>
+  </div>
+
+  <div class="field">
+    <label for="remindDaysBefore">Нагадати за, днів *</label>
+    <input id="remindDaysBefore" type="number" formControlName="remindDaysBefore" [attr.aria-invalid]="!!show('remindDaysBefore')" />
+    <small class="error">{{ show('remindDaysBefore') }}</small>
+  </div>
+
+  <div class="form-actions span-2">
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">
+      {{ saving() ? 'Збереження…' : isEdit() ? 'Зберегти зміни' : 'Створити' }}
+    </button>
+    <a [routerLink]="details() ? ['/subscriptions', details()!.subscription.id] : ['/subscriptions']" class="btn">Скасувати</a>
+  </div>
+</form>

@@ -1,0 +1,39 @@
+<a class="skip-link" href="#main">Перейти до вмісту</a>
+
+<header class="topbar">
+  <a routerLink="/" class="brand" aria-label="SubTracker — на головну">
+    <span class="logo" aria-hidden="true">◎</span> SubTracker
+  </a>
+
+  @if (auth.isAuthenticated()) {
+    <nav class="nav" aria-label="Головне меню">
+      <a routerLink="/subscriptions" routerLinkActive="active" ariaCurrentWhenActive="page">Підписки</a>
+      <a routerLink="/calendar" routerLinkActive="active" ariaCurrentWhenActive="page">Календар</a>
+      @if (auth.isAdmin()) {
+        <a routerLink="/categories" routerLinkActive="active" ariaCurrentWhenActive="page">Категорії</a>
+      }
+    </nav>
+    <div class="user">
+      <span class="user-name">{{ auth.user()?.name }}</span>
+      @for (r of auth.user()?.roles ?? []; track r) {
+        <span class="role">{{ r }}</span>
+      }
+      <button type="button" class="btn btn-small" (click)="auth.logout()">Вийти</button>
+    </div>
+  } @else {
+    <a routerLink="/login" class="btn btn-small">Увійти</a>
+  }
+</header>
+
+<main id="main" class="container" tabindex="-1">
+  <router-outlet />
+</main>
+
+<div class="toasts" aria-live="polite">
+  @for (n of notifier.notices(); track n.id) {
+    <div class="toast" [class.toast-error]="n.kind === 'error'" role="status">
+      <span>{{ n.text }}</span>
+      <button type="button" class="toast-close" (click)="notifier.dismiss(n.id)" aria-label="Закрити повідомлення">×</button>
+    </div>
+  }
+</div>

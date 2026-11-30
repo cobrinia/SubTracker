@@ -175,3 +175,30 @@ loadtests/                    сценарій k6 і результати «до
    (Authentication → OAuth2 → Authorize, клієнт `subtracker-client`, PKCE S256).
 4. Тести: `dotnet test` (окрема БД `SubTrackerDb_Tests`).
 5. Навантаження: `powershell -ExecutionPolicy Bypass -File scripts\loadtest.ps1` (потрібен k6, окрема БД `SubTrackerDb_Load`).
+
+# Лабораторна робота № 4 — SubTracker.Front (Angular 22)
+
+Клієнтський SPA для API з ЛР № 3: повний CRUD підписок, довідник категорій (admin), фільтри,
+пошук, сортування, сторінки, календар списань. Angular 22.3 (standalone, zoneless), TypeScript 6,
+RxJS 7.8, Vitest. Вхід через Keycloak за потоком Authorization Code + PKCE (без секретів у клієнті).
+
+```
+src/SubTracker.Front/src/app/
+├── core/       api/ (DTO, ApiProblem, SubscriptionsApi, CatalogApi), auth/ (AuthService, guards),
+│               http/ (authInterceptor), ui/ (Notifier)
+├── shared/     components/ (StatusBadge, LoadState, ConfirmDialog), pipes/ (billingPeriod),
+│               directives/ (appDueSoon)
+└── features/   subscriptions/ (list, details, form, resolver, routes), calendar/, categories/,
+                auth/ (login, callback), errors/ (404, 403)
+```
+
+## Запуск
+
+1. Keycloak і API — як у ЛР № 3 (`scripts\keycloak-start.cmd`, `dotnet run --project src\SubTracker.Api --launch-profile http`).
+   Для вже імпортованого realm додайте до клієнта `subtracker-client` redirect URI `http://localhost:4200/*`
+   і web origin `http://localhost:4200` (в адмінці Keycloak) — у `keycloak/realm-subtracker.json` вони вже є.
+2. `cd src\SubTracker.Front` → `npm install` → `npx ng serve` → http://localhost:4200
+   (запити `/api` проксуються на http://localhost:5080, див. `src/proxy.conf.json`).
+3. Тести: `npx ng test --watch=false` (17 тестів). Збірка: `npx ng build`.
+4. Знімки екрана для звіту: `node scripts\lab4-screens.mjs user` і `... admin` (керує Microsoft Edge
+   через DevTools Protocol; PNG у `logs\lab4-shots\`). Готові знімки — `docs/screenshots/lab4/`.

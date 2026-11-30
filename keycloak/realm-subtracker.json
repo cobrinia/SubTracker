@@ -34,7 +34,7 @@
     },
     {
       "clientId": "subtracker-client",
-      "name": "SubTracker — Scalar / Postman (public, PKCE)",
+      "name": "SubTracker — Angular / Scalar / Postman (public, PKCE)",
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,
@@ -44,11 +44,13 @@
       "redirectUris": [
         "https://oauth.pstmn.io/v1/callback",
         "http://localhost:5080/*",
-        "https://localhost:7080/*"
+        "https://localhost:7080/*",
+        "http://localhost:4200/*"
       ],
       "webOrigins": [
         "http://localhost:5080",
-        "https://localhost:7080"
+        "https://localhost:7080",
+        "http://localhost:4200"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",

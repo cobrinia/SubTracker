@@ -1,0 +1,21 @@
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.1rem; color: var(--text); text-decoration: none; }
+.logo { color: var(--accent); font-size: 1.3rem; }
+.nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.nav a { padding: 6px 12px; border-radius: 8px; color: var(--text-2); text-decoration: none; }
+.nav a.active { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 600; }
+.user { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.user-name { font-weight: 600; }
+.role { font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; background: var(--muted-bg); color: var(--muted-fg); }
+@media (max-width: 760px) {
+  .topbar { gap: 8px; }
+  .user-name { display: none; }
+}

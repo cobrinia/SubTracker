@@ -1,0 +1,98 @@
+<nav class="breadcrumbs" aria-label="Навігація"><a routerLink="/subscriptions">← Усі підписки</a></nav>
+
+<header class="page-head">
+  <h1>{{ s().name }} <app-status-badge [status]="s().status" /></h1>
+  @if (canEdit()) {
+    <div class="actions">
+      <a [routerLink]="['/subscriptions', s().id, 'edit']" class="btn">Редагувати</a>
+      <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="confirm.open()">Видалити</button>
+    </div>
+  }
+</header>
+
+<section class="grid">
+  <article class="card">
+    <h2>Платіж</h2>
+    <dl class="props">
+      <dt>Сума</dt><dd>{{ s().amount | currency: s().currency : 'symbol-narrow' : '1.2-2' }} {{ s().period | billingPeriod }}</dd>
+      <dt>На місяць</dt><dd>{{ current().monthlyAmount | currency: s().currency : 'symbol-narrow' : '1.2-2' }}</dd>
+      <dt>На рік</dt><dd>{{ current().yearlyAmount | currency: s().currency : 'symbol-narrow' : '1.2-2' }}</dd>
+      <dt>Наступне списання</dt>
+      <dd [appDueSoon]="s().nextChargeDate" [remindDays]="s().remindDaysBefore" [active]="s().status === 'Active'">
+        {{ s().nextChargeDate | date: 'd MMMM y' }}
+      </dd>
+      <dt>Нагадати за</dt><dd>{{ s().remindDaysBefore }} дн.</dd>
+      <dt>Пробний період до</dt><dd>{{ s().trialEndDate ? (s().trialEndDate | date: 'd MMMM y') : '—' }}</dd>
+      <dt>Завершення</dt><dd>{{ s().endDate ? (s().endDate | date: 'd MMMM y') : 'безстрокова' }}</dd>
+    </dl>
+  </article>
+
+  <article class="card">
+    <h2>Довідники</h2>
+    <dl class="props">
+      <dt>Категорія</dt><dd>{{ s().categoryName }}</dd>
+      <dt>Спосіб оплати</dt><dd>{{ s().paymentMethodTitle }}</dd>
+      <dt>Власник</dt><dd>{{ s().ownerName }}</dd>
+    </dl>
+    @if (current().members.length > 0) {
+      <h3>Учасники спільної підписки</h3>
+      <ul class="plain">
+        @for (m of current().members; track m.userId) {
+          <li>{{ m.userName }} — {{ m.sharePercent / 100 | percent }}</li>
+        }
+      </ul>
+    }
+  </article>
+</section>
+
+@if (canEdit()) {
+  <section class="card">
+    <h2>Дії</h2>
+    <div class="actions">
+      @if (s().status === 'Active') {
+        <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="charge()">Провести списання</button>
+        <button type="button" class="btn" [disabled]="busy()" (click)="changeStatus('Paused')">Призупинити</button>
+      }
+      @if (s().status === 'Paused') {
+        <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="changeStatus('Active')">Відновити</button>
+        <button type="button" class="btn" [disabled]="busy()" (click)="charge()">Провести списання</button>
+      }
+      @if (s().status !== 'Cancelled') {
+        <button type="button" class="btn" [disabled]="busy()" (click)="changeStatus('Cancelled')">Скасувати підписку</button>
+      } @else {
+        <p class="muted">Скасовану підписку не можна відновити — сервер поверне 409.</p>
+      }
+    </div>
+  </section>
+}
+
+<section class="card">
+  <h2>Останні платежі</h2>
+  <app-load-state
+    [loading]="payments().loading"
+    [error]="payments().problem"
+    [empty]="payments().items.length === 0"
+    emptyText="Списань ще не було."
+  >
+    <table class="table">
+      <thead><tr><th scope="col">Дата</th><th scope="col" class="num">Сума</th><th scope="col">Статус</th></tr></thead>
+      <tbody>
+        @for (p of payments().items; track p.id) {
+          <tr>
+            <td>{{ p.chargedAt | date: 'd MMM y, HH:mm' }}</td>
+            <td class="num">{{ p.amount | currency: p.currency : 'symbol-narrow' : '1.2-2' }}</td>
+            <td>{{ p.status === 'Succeeded' ? 'успішно' : p.status === 'Failed' ? 'помилка' : 'повернено' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </app-load-state>
+</section>
+
+<app-confirm-dialog
+  #confirm
+  title="Видалити підписку?"
+  [message]="'Підписку «' + s().name + '» буде видалено разом з історією платежів. Цю дію не можна скасувати.'"
+  confirmText="Видалити"
+  (confirmed)="remove()"
+/>
