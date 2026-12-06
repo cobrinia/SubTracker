@@ -5,7 +5,8 @@ import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/http/auth.interceptor';
-
+// Підключення анімацій
+import { provideAnimations } from '@angular/platform-browser/animations';
 // Українська локаль для DatePipe і CurrencyPipe: «5 груд. 2026 р.», «449,00 ₴».
 registerLocaleData(localeUk);
 
@@ -16,6 +17,7 @@ registerLocaleData(localeUk);
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideAnimations(),
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     { provide: LOCALE_ID, useValue: 'uk' },

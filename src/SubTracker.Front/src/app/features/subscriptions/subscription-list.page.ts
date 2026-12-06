@@ -1,3 +1,7 @@
+import { KENDO_GRID, PageChangeEvent } from '@progress/kendo-angular-grid';//беру дані з щойно встановленого пакету
+//KENDO_GRID  - масив усіх готових компонентів Kendo
+import { SortDescriptor } from '@progress/kendo-data-query';
+
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -42,11 +46,19 @@ const DEFAULT_QUERY: SubscriptionQuery = {
  * Ownership стану: параметри запиту й результат належать цій сторінці (feature-local signals),
  * а не глобальному сервісу — інші сторінки їх не потребують. Сервер лишається джерелом правди.
  */
+const SORT_FIELDS: Record<string, SortField> = {
+  name: 'Name',
+  amount: 'Amount',
+  nextChargeDate: 'NextChargeDate',
+};
+
+
 @Component({
   selector: 'app-subscription-list-page',
-  imports: [RouterLink, DatePipe, CurrencyPipe, LoadState, StatusBadge, DueSoonDirective, BillingPeriodPipe],
+  imports: [RouterLink, DatePipe, CurrencyPipe, LoadState, StatusBadge, DueSoonDirective, BillingPeriodPipe,KENDO_GRID],
   templateUrl: './subscription-list.page.html',
 })
+  
 export class SubscriptionListPage {
   private readonly api = inject(SubscriptionsApi);
   private readonly catalog = inject(CatalogApi);
@@ -70,6 +82,31 @@ export class SubscriptionListPage {
     const q = this.query();
     return !!(q.status || q.categoryId || q.currency || q.search?.trim());
   });
+  // Остання отримана сторінка Grid не очищується, поки йде новий запит 
+private readonly lastPage = signal<PagedResponse<SubscriptionDto> | null>(null);
+
+protected readonly gridData = computed(() => ({
+  data: this.lastPage()?.items ?? [],
+  total: this.lastPage()?.totalCount ?? 0,
+}));
+
+protected readonly skip = computed(() => (this.query().page - 1) * this.query().pageSize);
+
+protected readonly sort = computed<SortDescriptor[]>(() => {
+  const q = this.query();
+  const field = Object.keys(SORT_FIELDS).find(f => SORT_FIELDS[f] === q.sortBy) ?? 'nextChargeDate';
+  return [{ field, dir: q.sortDir === 'Asc' ? 'asc' : 'desc' }];
+});
+
+protected onPageChange(e: PageChangeEvent): void {
+  this.query.update(q => ({ ...q, page: e.skip / e.take + 1, pageSize: e.take }));
+}
+
+protected onSortChange(sort: SortDescriptor[]): void {
+  const s = sort[0];
+  if (!s?.dir || !SORT_FIELDS[s.field]) return;
+  this.setFilter({ sortBy: SORT_FIELDS[s.field], sortDir: s.dir === 'asc' ? 'Asc' : 'Desc' });
+}
 
   /** Довідник категорій для фільтра (пов'язана сутність). Помилка довідника не ламає сторінку. */
   protected readonly categories = toSignal(this.catalog.categories().pipe(catchError(() => of([]))), {
@@ -95,7 +132,10 @@ export class SubscriptionListPage {
         ),
         takeUntilDestroyed(),
       )
-      .subscribe(state => this.state.set(state));
+      .subscribe(state => {
+        this.state.set(state);
+        if (state.kind === 'ready') this.lastPage.set(state.page);
+      });
   }
 
   protected setFilter(patch: Partial<SubscriptionQuery>): void {

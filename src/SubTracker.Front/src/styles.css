@@ -133,3 +133,8 @@ input[aria-invalid='true'], select[aria-invalid='true'], input.ng-invalid.ng-tou
   .timeline li { grid-template-columns: 1fr auto; }
   .table th:nth-child(4), .table td:nth-child(4) { display: none; }
 }
+
+/* Підсвічування рядків з нагадуваннями (lighting rows for reminders) */
+.k-grid tr.remind>td {
+  background: var(--due-bg);
+}

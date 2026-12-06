@@ -1,6 +1,8 @@
 import { AsyncPipe, CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { KENDO_GRID, RowClassArgs } from '@progress/kendo-angular-grid';
+import { SortDescriptor } from '@progress/kendo-data-query';
 import { Observable, catchError, map, of, startWith } from 'rxjs';
 import { CatalogApi } from '../../core/api/catalog-api';
 import { UpcomingChargeDto } from '../../core/api/models';

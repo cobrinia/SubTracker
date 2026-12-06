@@ -4,21 +4,22 @@
 </header>
 
 @if (totals().length > 0) {
-  <section class="totals" aria-label="Підсумки активних підписок">
-    @for (t of totals(); track t.currency) {
-      <div class="total-card">
-        <span class="muted">Активних у {{ t.currency }}: {{ t.activeCount }}</span>
-        <strong>{{ t.monthlyTotal | currency: t.currency : 'symbol-narrow' : '1.2-2' }} / міс</strong>
-        <span>{{ t.yearlyTotal | currency: t.currency : 'symbol-narrow' : '1.2-2' }} / рік</span>
-      </div>
-    }
-  </section>
+<section class="totals" aria-label="Підсумки активних підписок">
+  @for (t of totals(); track t.currency) {
+  <div class="total-card">
+    <span class="muted">Активних у {{ t.currency }}: {{ t.activeCount }}</span>
+    <strong>{{ t.monthlyTotal | currency: t.currency : 'symbol-narrow' : '1.2-2' }} / міс</strong>
+    <span>{{ t.yearlyTotal | currency: t.currency : 'symbol-narrow' : '1.2-2' }} / рік</span>
+  </div>
+  }
+</section>
 }
 
 <form class="filters" role="search" (submit)="$event.preventDefault()">
   <label>
     Пошук
-    <input type="search" placeholder="Назва підписки" [value]="query().search ?? ''" (input)="onSearch($any($event.target).value)" />
+    <input type="search" placeholder="Назва підписки" [value]="query().search ?? ''"
+      (input)="onSearch($any($event.target).value)" />
   </label>
   <label>
     Статус
@@ -34,7 +35,7 @@
     <select (change)="onCategory($any($event.target).value)">
       <option value="" [selected]="!query().categoryId">Усі</option>
       @for (c of categories(); track c.id) {
-        <option [value]="c.id" [selected]="query().categoryId === c.id">{{ c.name }}</option>
+      <option [value]="c.id" [selected]="query().categoryId === c.id">{{ c.name }}</option>
       }
     </select>
   </label>
@@ -57,52 +58,53 @@
     </select>
   </label>
   @if (hasFilters()) {
-    <button type="button" class="btn btn-link" (click)="resetFilters()">Скинути фільтри</button>
+  <button type="button" class="btn btn-link" (click)="resetFilters()">Скинути фільтри</button>
   }
 </form>
 
-<app-load-state
-  [loading]="state().kind === 'loading'"
-  [error]="problem()"
-  [empty]="(page()?.items.length ?? 0) === 0"
-  [emptyText]="hasFilters() ? 'За цими фільтрами підписок немає.' : 'Підписок ще немає — додайте першу.'"
-  (retry)="reload()"
->
-  @if (page(); as p) {
-    <div class="table-wrap">
-      <table class="table">
-        <caption class="sr-only">Список підписок, сторінка {{ p.page }} з {{ p.totalPages }}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Назва</th>
-            <th scope="col">Категорія</th>
-            <th scope="col" class="num">Сума</th>
-            <th scope="col">Період</th>
-            <th scope="col">Наступне списання</th>
-            <th scope="col">Статус</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (s of p.items; track s.id) {
-            <tr>
-              <td><a [routerLink]="['/subscriptions', s.id]">{{ s.name }}</a></td>
-              <td>{{ s.categoryName }}</td>
-              <td class="num">{{ s.amount | currency: s.currency : 'symbol-narrow' : '1.2-2' }}</td>
-              <td>{{ s.period | billingPeriod }}</td>
-              <td [appDueSoon]="s.nextChargeDate" [remindDays]="s.remindDaysBefore" [active]="s.status === 'Active'">
-                {{ s.nextChargeDate | date: 'd MMM y' }}
-              </td>
-              <td><app-status-badge [status]="s.status" /></td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
 
-    <nav class="pager" aria-label="Сторінки">
-      <button type="button" class="btn" [disabled]="!p.hasPrevious" (click)="goToPage(p.page - 1)">← Назад</button>
-      <span>Сторінка {{ p.page }} з {{ p.totalPages }} · усього {{ p.totalCount }}</span>
-      <button type="button" class="btn" [disabled]="!p.hasNext" (click)="goToPage(p.page + 1)">Далі →</button>
-    </nav>
-  }
-</app-load-state>
+@if (problem(); as pr) {
+<app-load-state [loading]="false" [error]="pr" [empty]="false" (retry)="reload()" />
+} @else {
+<kendo-grid [data]="gridData()" [loading]="state().kind === 'loading'" [skip]="skip()" [pageSize]="query().pageSize"
+  [pageable]="{ pageSizes: [10, 20, 50], info: true, buttonCount: 5 }"
+  [sortable]="{ mode: 'single', allowUnsort: false }" [sort]="sort()" (pageChange)="onPageChange($event)"
+  (sortChange)="onSortChange($event)">
+  <kendo-grid-messages pagerItemsPerPage="на сторінці" pagerOf="з" pagerItems="записів" pagerPage="Сторінка"
+    noRecords="Немає даних" />
+
+  <kendo-grid-column field="name" title="Назва">
+    <ng-template kendoGridCellTemplate let-s>
+      <a [routerLink]="['/subscriptions', s.id]">{{ s.name }}</a>
+    </ng-template>
+  </kendo-grid-column>
+
+  <kendo-grid-column field="categoryName" title="Категорія" [sortable]="false" />
+
+  <kendo-grid-column field="amount" title="Сума" [width]="140">
+    <ng-template kendoGridCellTemplate let-s>
+      {{ s.amount | currency: s.currency : 'symbol-narrow' : '1.2-2' }}
+    </ng-template>
+  </kendo-grid-column>
+
+  <kendo-grid-column field="period" title="Період" [sortable]="false">
+    <ng-template kendoGridCellTemplate let-s>{{ s.period | billingPeriod }}</ng-template>
+  </kendo-grid-column>
+
+  <kendo-grid-column field="nextChargeDate" title="Наступне списання">
+    <ng-template kendoGridCellTemplate let-s>
+      <span [appDueSoon]="s.nextChargeDate" [remindDays]="s.remindDaysBefore" [active]="s.status === 'Active'">
+        {{ s.nextChargeDate | date: 'd MMM y' }}
+      </span>
+    </ng-template>
+  </kendo-grid-column>
+
+  <kendo-grid-column field="status" title="Статус" [sortable]="false" [width]="140">
+    <ng-template kendoGridCellTemplate let-s><app-status-badge [status]="s.status" /></ng-template>
+  </kendo-grid-column>
+
+  <ng-template kendoGridNoRecordsTemplate>
+    {{ hasFilters() ? 'За цими фільтрами підписок немає.' : 'Підписок ще немає — додайте першу.' }}
+  </ng-template>
+</kendo-grid>
+}
